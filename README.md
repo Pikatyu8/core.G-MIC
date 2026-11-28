@@ -6,7 +6,7 @@ A Hollow Knight post-processing mod that brings real-time GPU ports of [G'MIC](h
 
 ## Features
 
-- **25 Real-Time GPU Filters** ported to Unity HLSL shaders and Compute Shaders with `0` native C++ G'MIC runtime dependencies.
+- **25 Real-Time GPU Filters** ported to Unity HLSL shaders and Compute Shaders with no native C++ G'MIC runtime dependencies.
 - **Per-Filter Parameter Menus** with dynamic visibility, step snapping, and instant reset to defaults.
 - **Slider Animation Mode** for any numeric parameter, supporting `Oscillate`, `Infinite Loop`, and `Reverse Loop` curves, configurable **Frequency (Hz)**, **Anim Min / Max** bounds, and **Synchronize Freq** across active animated sliders.
 - **Entity Exclusions** rendered cleanly via an overlay camera between `mainCamera` and `hudCamera`, including built-in toggles for **Disable Player** (Knight + nail/nail-art slashes) and **Disable Tiktik**, plus custom `exclusions.json` rules managed with **Open Exclusion Settings** and **Reload Exclusions**.
@@ -16,6 +16,8 @@ A Hollow Knight post-processing mod that brings real-time GPU ports of [G'MIC](h
 ---
 
 ## Included Filters
+
+**Performance Note:** Filters in the **GPU Heavy** category are demanding and may reduce framerates on modest GPUs. Standard filters can also cause lag under unusual or extreme settings (such as high iteration counts, large radii, or heavy multi-pass configurations).
 
 ### Color LUT
 
@@ -60,15 +62,18 @@ A Hollow Knight post-processing mod that brings real-time GPU ports of [G'MIC](h
 
 ### Requirements
 
-- **Hollow Knight** (1.5.78+) with the **Modding API**
-- **Satchel** (installed alongside `core.G'MIC`)
+- **Hollow Knight** (`1.5.78+`) with the **Modding API**
+- **Satchel**
 - A GPU supporting **DirectX 11 / Shader Model 4.5+** and **Compute Shaders** (filters requiring compute shaders will show `[N/A]` if unsupported)
 
 ### Installation
 
-1. Install via **Lumafly** / **Scarab** *(recommended)*, or download the latest release `.zip` from GitHub Releases.
-2. Ensure **Satchel** is installed.
-3. Copy the contents of the release archive (`core.GMIC.dll`, `LICENSE`, `THIRD-PARTY-NOTICES.md`) into `<Hollow Knight>/hollow_knight_Data/Managed/Mods/core.GMIC/`.
+**Mod Manager *(Recommended)*:** Install **core.G'MIC** directly from **Lumafly** or **Scarab**.
+
+**Manual Installation:**
+
+1. Download the latest release `.zip` from GitHub Releases.
+2. Copy the archive contents (`core.GMIC.dll`, `LICENSE`, and `THIRD-PARTY-NOTICES.md`) into `<Hollow Knight>/hollow_knight_Data/Managed/Mods/core.GMIC/`.
 
 ---
 
@@ -138,8 +143,6 @@ Other Hollow Knight mods can reference `core.GMIC.dll` (with `<Private>false</Pr
 | `FilterParameter.InvokeButton` | `void ()` | Triggers a `FilterParamKind.Button` parameter (such as `"recompute"`). |
 | `FilterManager.SaveFilterParameters` | `(IFilter filter)` | Saves current parameter `BaseValue`s to `CoreGMICMod.Settings`. |
 | `FilterManager.ResetFilterParameters` | `(IFilter filter)` | Resets all parameters and animations on `filter` to defaults and saves. |
-| `FilterManager.Register` | `(IFilter filter)` | Registers a custom `IFilter` instance (ignores duplicate `Id`). |
-| `FilterManager.LoadFilterParameters` | `(IFilter filter)` | Loads saved parameter values from `CoreGMICMod.Settings` into `filter`. |
 | `CoreGMICMod.Settings.NoFastNoise` | `bool` | Suppresses Hollow Knight's built-in `FastNoise` screen grain component. |
 | `ModMenu.RefreshFromManager` | `void ()` | Updates the in-game menu and side panels after external state changes (safe no-op if the menu is not built yet). |
 
@@ -147,13 +150,15 @@ Other Hollow Knight mods can reference `core.GMIC.dll` (with `<Private>false</Pr
 
 While animation is enabled on a numeric parameter (`FilterParamKind.Float` or `FilterParamKind.Int`), `FilterAnimationManager` drives its live `Value` every frame inside `PostProcessBridge.OnRenderImage` without overwriting its stored `BaseValue`.
 
+UI loop mode mapping: **Oscillate** → `ParameterAnimationMode.Oscillate` (`0`), **Infinite Loop** → `ParameterAnimationMode.Loop` (`1`), **Reverse Loop** → `ParameterAnimationMode.ReverseLoop` (`2`).
+
 | Method | Parameters | Purpose |
 | --- | --- | --- |
 | `SetFilterAnimationEnabled` | `(IFilter filter, bool enabled)` | Enables or disables parameter animation for `filter`; restores `BaseValue`s when disabled. |
 | `IsFilterAnimationEnabled` | `(string filterId)` | Checks whether animation mode is enabled on `filterId`. |
 | `SetParamEnabled` | `(IFilter filter, FilterParameter param, bool enabled)` | Enables or disables animation for a specific numeric parameter. |
 | `IsParamEnabled` | `(string filterId, FilterParameter param)` | Checks whether animation is enabled for `param`. |
-| `SetParamMode` | `(string filterId, FilterParameter param, ParameterAnimationMode mode)` | Sets curve mode: `Oscillate`, `Loop`, or `ReverseLoop`. |
+| `SetParamMode` | `(string filterId, FilterParameter param, ParameterAnimationMode mode)` | Sets curve mode (`Oscillate`, `Loop`, or `ReverseLoop`). |
 | `SetParamFrequency` | `(IFilter filter, FilterParameter param, float frequency)` | Sets oscillation frequency in Hz (updates all enabled parameters when `SynchronizeFreq` is on). |
 | `SetParamMin` / `SetParamMax` | `(string filterId, FilterParameter param, float value)` | Sets animation sweep bounds clamped to `[param.MinValue, param.MaxValue]`. |
 | `SetSynchronizeFreq` | `(IFilter filter, bool enabled)` | Synchronizes frequencies across all enabled animated parameters of `filter`. |
@@ -234,8 +239,11 @@ All built-in filters can also be inspected dynamically at runtime via `FilterMan
 
 To register a custom filter, subclass `FilterBase` (or implement `IFilter`), declare parameters in the constructor via `AddParameter(...)`, load shaders inside `Initialize()` with `TryCreateMaterial` / `TryLoadComputeShader`, and implement `Apply(RenderTexture source, RenderTexture destination)`. Override `SuppressFastNoise => true` if the effect should disable Hollow Knight's `FastNoise` while active. Because `CoreGMICMod.Initialize()` invokes `FilterManager.InitializeAll()` once at startup, mods registering a filter afterwards should call `FilterManager.Register(filter)`, `filter.Initialize()`, `FilterManager.LoadFilterParameters(filter)`, and `ModMenu.RefreshFromManager()`.
 
-| Class / Utility | Namespace | Purpose |
+| Class / Member | Namespace | Purpose |
 | --- | --- | --- |
+| `FilterBase` / `IFilter` | `CoreGMIC.Core` | Base class and interface for custom filters (`AddParameter`, `TryCreateMaterial`, `TryLoadComputeShader`, `Apply`, `SuppressFastNoise`). |
+| `FilterManager.Register(filter)` | `CoreGMIC.Core` | Registers a custom `IFilter` instance into `FilterManager.Filters` (ignores duplicate `Id`). |
+| `FilterManager.LoadFilterParameters(filter)` | `CoreGMIC.Core` | Applies previously saved values from `CoreGMICMod.Settings` onto `filter`. |
 | `ShaderManager` | `CoreGMIC.Core` | `GetShader(name)` (`"CoreGMIC/..."`) and `GetComputeShader(name)` (`"GmicStats"`, `"GmicShapeAverage"`, `"GmicCutout"`, `"GmicCubismStep"`, `"GmicPackEllipses"`) from the embedded `gmicshaders` bundle. |
 | `GpuBlur` | `CoreGMIC.Core` | Separable Gaussian blur (`Blur`, `BlurSeparable`, `BlurInPlace`) with pyramid downsampling for large sigmas. |
 | `GpuJfa` | `CoreGMIC.Core` | Euclidean Jump Flooding (`Run`, `ResolveDistance`). |
