@@ -4,13 +4,14 @@ A Hollow Knight post-processing mod that brings real-time GPU ports of [G'MIC](h
 
 ---
 
-## Overview
+## Features
 
-core.G'MIC provides 25 real-time GPU filters ported to Unity HLSL shaders and Compute Shaders with no native C++ G'MIC runtime dependencies. Post-processing attaches to the game's main camera and automatically bypasses `MAIN_MENU` so menus remain cleanly readable.
-
-Every filter exposes its own parameter menu with dynamic visibility, step snapping, and instant reset to defaults. Any numeric parameter can also be automated through the built-in Slider Animation Mode, which supports `Oscillate` (smooth sine wave), `Infinite Loop` (seamless wrap from Min to Max), and `Reverse Loop` (Max to Min) curves, configurable frequency in Hz, `Anim Min` and `Anim Max` bounds, and `Synchronize Freq` across active animated sliders.
-
-To keep key sprites crisp, an overlay camera sits between `mainCamera` and `hudCamera` so excluded entities render cleanly without post-processing. The mod menu's side panel provides built-in toggles for **Disable Player** (covering the Knight as well as normal and Nail Art slashes) and **Disable Tiktik**, along with any custom rules loaded from `exclusions.json`. The side panel also offers **No FastNoise** to disable Hollow Knight's built-in screen grain pass, and **Experimental Shaders** to unlock experimental filters in the selector.
+- **25 Real-Time GPU Filters** ported to Unity HLSL shaders and Compute Shaders with `0` native C++ G'MIC runtime dependencies.
+- **Per-Filter Parameter Menus** with dynamic visibility, step snapping, and instant reset to defaults.
+- **Slider Animation Mode** for any numeric parameter, supporting `Oscillate`, `Infinite Loop`, and `Reverse Loop` curves, configurable **Frequency (Hz)**, **Anim Min / Max** bounds, and **Synchronize Freq** across active animated sliders.
+- **Entity Exclusions** rendered cleanly via an overlay camera between `mainCamera` and `hudCamera`, including built-in toggles for **Disable Player** (Knight + nail/nail-art slashes) and **Disable Tiktik**, plus custom `exclusions.json` rules managed with **Open Exclusion Settings** and **Reload Exclusions**.
+- **Side-Panel Toggles** for **No FastNoise** (disables Hollow Knight's built-in screen grain pass) and **Experimental Shaders** (unlocks experimental filters in the selector).
+- **Main Menu Safe** behavior that automatically bypasses `MAIN_MENU` so menus stay readable.
 
 ---
 
@@ -18,49 +19,87 @@ To keep key sprites crisp, an overlay camera sits between `mainCamera` and `hudC
 
 ### Color LUT
 
-**Trigonometry LUT** (`test_sin_lut`) remaps RGB channels through `|sin|`, `|tan|`, or `|sec| - 1` oscillations with optional highlight preservation and blend intensity.
+- **Trigonometry LUT** — RGB channel mapping via `|sin|`, `|tan|`, or `|sec| - 1` oscillations.
 
 ### Standard
 
-**Pixelate** (`fx_pixelate`) averages `N×N` pixel blocks, **Cubism** (`fx_cubism`) scatters rotated textured squares with optional correlated random-walk animation (`Max Step`, `No-Repeat Steps`, and `Direction Persistence`), and **Cutout** (`fx_cutout`) reduces the frame into flat paper-cutout color layers using GPU K-Means, connected-component area filtering, and Jump Flooding (JFA) hole inpainting. **Array [Random Colors]** (`fx_array_color`) overlays randomized colored tiles with optional animation and random tile sizing.
-
-For edge and contour extraction, **Edges** (`fx_edges`) computes gradient-norm edge distance maps using JFA Euclidean distance and GPU histogram equalization, **Gradient Norm** (`fx_gradient_norm`) visualizes gradient magnitude with a linearity curve and percentile cuts, and **Isophotes** (`fx_isophotes`) renders brightness contour lines in `Transparent` mode or region-averaged topographic bands in `Colors` mode.
-
-Geometric and screen-space stylization effects include **Player Swirl** (`fx_player_swirl`), an aspect-corrected vortex centered on the Knight or screen center (`dist^2`, `dist^8 * 0.1`, or a custom exponent), and **Frame [Cube]** (`fx_frame_cube`), an analytic 3D perspective tunnel mapping the image onto inner cube walls. **Halftone Shapes** (`iain_halftone_shapes`) screens the frame with `Circle`, `Star`, `Triangle`, or `Heart` patterns supporting 4×4 oversampling, rotation, and twirl, while **3D Image Object** (`fx_imageobject3d`) projects the frame onto `Plane`, `Cube`, `Pyramid`, `Sphere`, `Torus`, `Gyroid`, `Weird`, `Cup`, or `Rubik` geometry with `Dots`, `Wireframe`, `Flat`, `Flat-Shaded`, `Gouraud`, or `Phong` shading.
-
-Simulation and per-pixel filters include **Edges on Fire** (`fx_fire_edges`), which drives an animated flame simulation rising from detected edges, and **CRT Sub-Pixels** (`fx_gcd_crt`), which builds a 24×14 RGB phosphor sub-pixel lattice with mean-curvature flow, separable phosphor blur, an optional screen vignette, and histogram equalization. **Noise [Additive]** (`fx_noise`) injects `Gaussian`, `Uniform`, `Salt and Pepper`, or `Poisson` noise, and **Warp by Intensity** (`fx_warp_by_intensity`) displaces pixels according to their channel or Euclidean norm intensity across any supported color space.
+- **Pixelate** — Spatial `N×N` pixel block averaging.
+- **Cubism** — Randomized rotated textured squares with optional correlated random-walk animation (`Max Step`, `No-Repeat Steps`, `Direction Persistence`).
+- **Cutout** — Paper-cutout color quantization via GPU K-Means, connected-component area filtering, and Jump Flooding (JFA) hole inpainting.
+- **Array [Random Colors]** — Grid overlay of randomized colored tiles (static or animated, uniform or random tile sizes).
+- **Edges** — Gradient-norm edge extraction using JFA Euclidean distance and GPU histogram equalization.
+- **Gradient Norm** — Magnitude of image gradients with linearity curve and percentile cuts.
+- **Isophotes** — Brightness contour lines (`Transparent`) or region-averaged topographic bands (`Colors`).
+- **Player Swirl** — Aspect-corrected swirl centered on the Knight or screen center (`dist^2`, `dist^8 * 0.1`, or custom power).
+- **Frame [Cube]** — Analytic 3D perspective tunnel mapping the frame onto inner cube faces.
+- **Halftone Shapes** — Patterned halftone screening (`Circle`, `Star`, `Triangle`, `Heart`) with 4×4 oversampling, rotation, and twirl.
+- **3D Image Object** — Maps the frame onto shaded 3D geometry (`Plane`, `Cube`, `Pyramid`, `Sphere`, `Torus`, `Gyroid`, `Weird`, `Cup`, `Rubik`) with `Dots`, `Wireframe`, `Flat`, `Flat-Shaded`, `Gouraud`, and `Phong` rendering.
+- **Edges on Fire** — Real-time animated flame simulation rising from image edges.
+- **CRT Sub-Pixels** — 24×14 RGB phosphor sub-pixel lattice with mean-curvature flow, anisotropic phosphor blur, optional screen border, and histogram equalization.
+- **Noise [Additive]** — `Gaussian`, `Uniform`, `Salt and Pepper`, and `Poisson` noise in any supported color space.
+- **Warp by Intensity** — Displaces pixels based on their own channel or Euclidean norm intensity in any supported color space.
 
 ### GPU Heavy
 
-**Barbouillage Daub** (`samj_barbouillage_paint_daub`) combines painterly engraving, GPU histogram equalization, and anisotropic paint-daub smoothing with optional fractal plasma HSL remixing, while **Chalk It Up** (`samj_chalkitup`) pairs local luminance normalization and CIE Lab chroma boosting with JFA watershed segmentation, morphology, and chalk scatter. **UltraWarp++++** (`fx_ultrawarp4plus`) chains randomized plasma, watershed segmentation, quadtree decomposition, noise, iterative intensity warping, negation, and HSV scaling.
+- **Barbouillage Daub** — Painterly engraving, GPU histogram equalization, and anisotropic paint-daub smoothing with optional fractal plasma HSL remix.
+- **Chalk It Up** — Local luminance normalization, anisotropic smoothing, CIE Lab chroma boost, JFA watershed segmentation, morphology, and chalk spread.
+- **UltraWarp++++** — Multi-iteration randomized pipeline combining plasma, watershed, quadtree, noise, intensity-warp, negation, and HSV scaling.
+- **Pack Ellipses** — GPU SLIC contour analysis and multi-round conflict-free ellipse packing rendered via `DrawProceduralIndirect`.
+- **Lava** — Fractal plasma modulated by image norm, anisotropic flow, histogram equalization, and `hot` colormap lookup.
+- **Stencil** — Iterative unsharp-mask contrast stencil in `Black & White`, `RGB`, or shape-averaged `Color` modes.
 
-**Pack Ellipses** (`fx_pack_ellipses`) performs GPU SLIC contour analysis and multi-round conflict-free ellipse packing rendered via `DrawProceduralIndirect`. **Lava** (`fx_lava`) modulates fractal plasma by image norm with anisotropic flow, histogram equalization, and a `hot` colormap lookup, and **Stencil** (`fx_stencil`) runs iterative unsharp-mask contrast thresholding in `Black & White`, `RGB`, or shape-averaged `Color` modes.
+### Experimental *(enable via side panel)*
 
-### Experimental
-
-Unlocked through the **Experimental Shaders** side-panel toggle, **Quadtree Variations** (`fx_quadtree`) performs adaptive GPU quadtree decomposition into `Squares`, `Sierpinski Design` triangles, or `Ellipse Painting`. **Vector Painting** (`fx_vector_painting`) segments regions by gradient direction with coherent temporal IIR stabilization, and **Oldschool 8bits** (`fx_8bits`) applies downscaled Otsu-dithered connected-component color quantization.
+- **Quadtree Variations** — Adaptive GPU quadtree decomposition (`Squares`, `Sierpinski Design`, `Ellipse Painting`).
+- **Vector Painting** — Gradient-direction region segmentation with coherent temporal IIR stabilization.
+- **Oldschool 8bits** — Downscaled Otsu-dithered connected-component color quantization.
 
 ---
 
 ## Requirements & Installation
 
-core.G'MIC requires Hollow Knight (`1.5.78+`) with the Modding API, **Satchel**, and a GPU supporting DirectX 11 / Shader Model 4.5+ and Compute Shaders; filters that rely on compute shaders display `[N/A]` if unsupported.
+### Requirements
 
-Installation is easiest through **Lumafly** or **Scarab**, which handle the Satchel dependency automatically. For manual installation, download the latest release archive from GitHub Releases, confirm **Satchel** is installed, and copy `core.GMIC.dll`, `LICENSE`, and `THIRD-PARTY-NOTICES.md` into `<Hollow Knight>/hollow_knight_Data/Managed/Mods/core.GMIC/`.
+- **Hollow Knight** (1.5.78+) with the **Modding API**
+- **Satchel** (installed alongside `core.G'MIC`)
+- A GPU supporting **DirectX 11 / Shader Model 4.5+** and **Compute Shaders** (filters requiring compute shaders will show `[N/A]` if unsupported)
+
+### Installation
+
+1. Install via **Lumafly** / **Scarab** *(recommended)*, or download the latest release `.zip` from GitHub Releases.
+2. Ensure **Satchel** is installed.
+3. Copy the contents of the release archive (`core.GMIC.dll`, `LICENSE`, `THIRD-PARTY-NOTICES.md`) into `<Hollow Knight>/hollow_knight_Data/Managed/Mods/core.GMIC/`.
 
 ---
 
 ## Custom Entity Exclusions (`exclusions.json`)
 
-On first run, an `exclusions.json` file is generated automatically next to `core.GMIC.dll` inside `Managed/Mods/core.GMIC/`. Open the `core.G'MIC` mod menu and click **Open Exclusion Settings** in the bottom-right corner to edit it. Copy an entry from `_Examples` into `Rules`, adjust `ExactNames`, `NameContains`, `SceneContains`, `IncludeChildren`, and `PollIntervalSeconds`, save the file, and press **Reload Exclusions** in-game to apply the new rules.
+An `exclusions.json` file is generated automatically in the mod folder (`Managed/Mods/core.GMIC/exclusions.json`) on first run.
+
+1. Open the `core.G'MIC` mod menu and click **Open Exclusion Settings** (in the bottom-right corner).
+2. Copy an entry from `_Examples` into `Rules` and customize `ExactNames`, `NameContains`, `SceneContains`, `IncludeChildren`, and `PollIntervalSeconds`.
+3. Save `exclusions.json` and click **Reload Exclusions** in-game.
 
 ---
 
 ## Building from Source
 
-Building requires the .NET SDK targeting `net472`, the Hollow Knight, Modding API, and Satchel assemblies, and Unity **2020.2.2f1** whenever `.shader`, `.compute`, or `.cginc` files are changed. To rebuild the shader AssetBundle, open `CoreGMIC_ShaderBuilder/` in Unity 2020.2.2f1, run **`CoreGMIC -> Build Windows Shader Bundle`**, and copy `CoreGMIC_ShaderBuilder/Assets/BundleOutput/win/gmicshaders` to `Assets/Build/win/gmicshaders`.
+### Prerequisites
 
-Next, copy `LocalBuildProperties_example.props` to `LocalBuildProperties.props`, configure your `ModdingAPI`, `VanillaFiles`, and `HollowKnightModsDirectory` paths, and run the shader validation and mod build commands:
+- .NET SDK (targeting `net472`)
+- Unity **2020.2.2f1** (only needed when modifying `.shader`, `.compute`, or `.cginc` files)
+- Hollow Knight + Modding API + Satchel assemblies
+
+### 1. Rebuild the Shader AssetBundle *(if shaders were modified)*
+
+1. Open `CoreGMIC_ShaderBuilder/` in **Unity 2020.2.2f1**.
+2. Run menu item **`CoreGMIC -> Build Windows Shader Bundle`**.
+3. Copy `CoreGMIC_ShaderBuilder/Assets/BundleOutput/win/gmicshaders` to `Assets/Build/win/gmicshaders`.
+
+### 2. Configure Local Paths & Compile
+
+1. Copy `LocalBuildProperties_example.props` to `LocalBuildProperties.props` and set your `ModdingAPI`, `VanillaFiles`, and `HollowKnightModsDirectory` paths.
+2. Run the shader validation and mod build commands below.
 
 ```bash
 dotnet build CoreGMIC_ShaderBuilder/CoreGMIC_ShaderBuilder.csproj
@@ -71,27 +110,54 @@ dotnet build core.GMIC.csproj
 
 ## Licensing & Credits
 
-Unless noted otherwise, **core.G'MIC** is distributed under the **CeCILL Free Software License Agreement v2.1** — see [`LICENSE`](LICENSE-CeCILL_V2.1). As a strictly non-commercial exception, `src/Heavy/HalftoneShapesFilter.cs` and `CoreGMIC_ShaderBuilder/Assets/Shaders/GmicHalftoneShapes.shader` are ported from Iain Fergusson's `iain_halftone_shapes` (`gmic-community`) and remain governed by **CC BY-NC-SA 3.0 NZ**, requiring attribution to Iain Fergusson and prohibiting commercial distribution.
-
-Full third-party copyright notices, upstream attributions (David Tschumperlé / GREYC CNRS, Joan Rake, Sylvie Alexandre / `samj`, Andy Kelday, Iain Fergusson, and Satchel), and CeCILL warranty disclaimers are listed in [`THIRD-PARTY-NOTICES.md`](LICENSE-THIRD-PARTY-NOTICES.md). Source code is publicly available at [Pikatyu8/core.G-MIC](https://github.com/Pikatyu8/core.G-MIC) in accordance with CeCILL v2.1 source disclosure terms.
+- Unless noted otherwise, **core.G'MIC** is distributed under the **CeCILL Free Software License Agreement v2.1** — see [`LICENSE`](LICENSE-CeCILL_V2.1).
+- **Non-Commercial Exception:** `src/Heavy/HalftoneShapesFilter.cs` and `CoreGMIC_ShaderBuilder/Assets/Shaders/GmicHalftoneShapes.shader` are ported from Iain Fergusson's `iain_halftone_shapes` (`gmic-community`) and remain under **CC BY-NC-SA 3.0 NZ** (strictly non-commercial).
+- Full third-party copyright notices, upstream attributions (David Tschumperlé / GREYC CNRS, Joan Rake, Sylvie Alexandre / `samj`, Andy Kelday, Iain Fergusson, Satchel), and CeCILL warranty disclaimers are listed in [`THIRD-PARTY-NOTICES.md`](LICENSE-THIRD-PARTY-NOTICES.md).
+- Source code is publicly available at [Pikatyu8/core.G-MIC](https://github.com/Pikatyu8/core.G-MIC) in accordance with CeCILL v2.1 source disclosure terms.
 
 ---
 
 ## Internal API for Mod Developers
 
-Other Hollow Knight mods can reference `core.GMIC.dll` (with `<Private>false</Private>`) to toggle shaders, switch filters, adjust or animate parameters, exclude custom sprites, or reuse core.G'MIC's shader bundle and GPU utilities at runtime.
+Other Hollow Knight mods can reference `core.GMIC.dll` (with `<Private>false</Private>`) to toggle post-processing, switch active filters, configure or animate parameters, exclude custom objects, or reuse core.G'MIC's shader bundle and GPU utilities at runtime. `PostProcessBridge` (attached to `GameCameras.instance.mainCamera`) checks `FilterManager.IsEnabled` and `FilterManager.ActiveFilter` on every frame and automatically bypasses rendering during `MAIN_MENU`.
 
-### Switching and Toggling Filters (`CoreGMIC.Core.FilterManager`)
+### Filter & Parameter Control
 
-`PostProcessBridge` (attached to `GameCameras.instance.mainCamera`) checks `FilterManager.IsEnabled` and `FilterManager.ActiveFilter` every frame, automatically skipping post-processing while the game is in `MAIN_MENU`. You can enable or disable post-processing for the current session via `FilterManager.IsEnabled`, and persist the state if desired by also updating `CoreGMICMod.Settings.Enabled`. To activate a filter, call `FilterManager.SetActiveById(string filterId)` using any filter ID listed above (or `"none"` to turn off the active effect), or `FilterManager.SetActiveIndex(int index)` against `FilterManager.Filters`. Note that `SetActiveById` and `SetActiveIndex` also update `CoreGMICMod.Settings.SelectedFilterId`, and filters in `FilterCategory.Experimental` require `FilterManager.EnableExperimentalShaders` to be `true` before they can be activated. You can inspect `FilterManager.ActiveFilter`, `FilterManager.Filters`, and `FilterManager.GetFilterById(string filterId)` at any time to check `IsAvailable`, `Category`, or parameter definitions.
+| Member | Type / Signature | Purpose |
+| --- | --- | --- |
+| `FilterManager.IsEnabled` | `bool` | Master runtime toggle checked by `PostProcessBridge` (also set `CoreGMICMod.Settings.Enabled` to persist). |
+| `FilterManager.EnableExperimentalShaders` | `bool` | Allows activating `FilterCategory.Experimental` filters (persisted); clears an active experimental filter when set to `false`. |
+| `FilterManager.Filters` | `IReadOnlyList<IFilter>` | All registered filters sorted by `FilterCategory`. |
+| `FilterManager.ActiveFilter` | `IFilter` | Currently active filter instance, or `null` when off. |
+| `FilterManager.ActiveFilterIndex` | `int` | Index of the active filter in `FilterManager.Filters`, or `-1`. |
+| `FilterManager.SetActiveById` | `(string filterId)` | Activates a filter by ID (use `"none"` to turn off); also updates `CoreGMICMod.Settings.SelectedFilterId`. |
+| `FilterManager.SetActiveIndex` | `(int index)` | Activates a filter by index (`-1` turns off). |
+| `FilterManager.GetFilterById` | `IFilter (string filterId)` | Returns a registered filter by ID. |
+| `FilterManager.GetFilterParameter` | `FilterParameter (string filterId, string paramKey)` | Looks up a parameter on a filter by filter ID and parameter key. |
+| `FilterParameter.Value` | `float` | Clamps and snaps to `Step` and `Kind`, updates `BaseValue`, and invokes the filter's setter immediately. |
+| `FilterParameter.InvokeButton` | `void ()` | Triggers a `FilterParamKind.Button` parameter (such as `"recompute"`). |
+| `FilterManager.SaveFilterParameters` | `(IFilter filter)` | Saves current parameter `BaseValue`s to `CoreGMICMod.Settings`. |
+| `FilterManager.ResetFilterParameters` | `(IFilter filter)` | Resets all parameters and animations on `filter` to defaults and saves. |
+| `FilterManager.Register` | `(IFilter filter)` | Registers a custom `IFilter` instance (ignores duplicate `Id`). |
+| `FilterManager.LoadFilterParameters` | `(IFilter filter)` | Loads saved parameter values from `CoreGMICMod.Settings` into `filter`. |
+| `CoreGMICMod.Settings.NoFastNoise` | `bool` | Suppresses Hollow Knight's built-in `FastNoise` screen grain component. |
+| `ModMenu.RefreshFromManager` | `void ()` | Updates the in-game menu and side panels after external state changes (safe no-op if the menu is not built yet). |
 
-### Modifying Parameters and Refreshing the Menu (`FilterParameter`, `CoreGMIC.UI.ModMenu`)
+### Slider Animation API (`CoreGMIC.Core.FilterAnimationManager`)
 
-Use `FilterManager.GetFilterParameter(string filterId, string paramKey)` (or iterate `filter.Parameters`) to retrieve a `FilterParameter`. Each parameter exposes `Key`, `Kind` (`Float`, `Int`, `Bool`, `Choice`, `Button`), `MinValue`, `MaxValue`, `DefaultValue`, `Step`, `Choices`, `BaseValue`, `Value`, `IntValue`, and `BoolValue`. Assigning `param.Value = newValue` automatically clamps and snaps the value to `Step` and `Kind`, updates `BaseValue`, and invokes the filter's internal setter. For `FilterParamKind.Button` parameters such as `"recompute"` on `fx_lava` and `fx_ultrawarp4plus`, call `param.InvokeButton()`. Call `FilterManager.SaveFilterParameters(filter)` to write changes into `CoreGMICMod.Settings`, `FilterManager.ResetFilterParameters(filter)` to restore defaults and clear animations, and `ModMenu.RefreshFromManager()` so the in-game menu reflects your changes immediately.
+While animation is enabled on a numeric parameter (`FilterParamKind.Float` or `FilterParamKind.Int`), `FilterAnimationManager` drives its live `Value` every frame inside `PostProcessBridge.OnRenderImage` without overwriting its stored `BaseValue`.
 
-### Controlling Slider Animations (`CoreGMIC.Core.FilterAnimationManager`)
-
-Numeric parameters (`Float` and `Int`) can be animated programmatically through `FilterAnimationManager`. Use `SetFilterAnimationEnabled(filter, true)` and `SetParamEnabled(filter, param, true)` to turn animation on, `SetParamMode(filterId, param, mode)` with `ParameterAnimationMode.Oscillate`, `Loop`, or `ReverseLoop` to select the curve, `SetParamFrequency(filter, param, hz)` to adjust speed, `SetParamMin` / `SetParamMax` to bound the sweep, `SetSynchronizeFreq(filter, true)` to lock frequencies across enabled parameters, and `ResetFilter(filter)` to clear animation state and restore `BaseValue`. While animation is enabled on a parameter, `FilterAnimationManager` drives its live `Value` every frame without overwriting its saved `BaseValue`.
+| Method | Parameters | Purpose |
+| --- | --- | --- |
+| `SetFilterAnimationEnabled` | `(IFilter filter, bool enabled)` | Enables or disables parameter animation for `filter`; restores `BaseValue`s when disabled. |
+| `IsFilterAnimationEnabled` | `(string filterId)` | Checks whether animation mode is enabled on `filterId`. |
+| `SetParamEnabled` | `(IFilter filter, FilterParameter param, bool enabled)` | Enables or disables animation for a specific numeric parameter. |
+| `IsParamEnabled` | `(string filterId, FilterParameter param)` | Checks whether animation is enabled for `param`. |
+| `SetParamMode` | `(string filterId, FilterParameter param, ParameterAnimationMode mode)` | Sets curve mode: `Oscillate`, `Loop`, or `ReverseLoop`. |
+| `SetParamFrequency` | `(IFilter filter, FilterParameter param, float frequency)` | Sets oscillation frequency in Hz (updates all enabled parameters when `SynchronizeFreq` is on). |
+| `SetParamMin` / `SetParamMax` | `(string filterId, FilterParameter param, float value)` | Sets animation sweep bounds clamped to `[param.MinValue, param.MaxValue]`. |
+| `SetSynchronizeFreq` | `(IFilter filter, bool enabled)` | Synchronizes frequencies across all enabled animated parameters of `filter`. |
+| `ResetFilter` | `(IFilter filter)` | Clears all animation settings for `filter` and restores `BaseValue`s. |
 
 ```csharp
 using CoreGMIC;
@@ -132,12 +198,65 @@ void DisableFilter()
 }
 ```
 
-### Registering Custom Filters & Reusing Shaders (`FilterBase`, `ShaderManager`, `CoreGMIC.Core`)
+### Built-in Filter IDs and Parameter Keys
 
-To integrate your own post-processing effect into the core.G'MIC menu and pipeline, subclass `FilterBase` (or implement `IFilter`), declare parameters in the constructor with `AddParameter(...)`, load materials or compute shaders in `Initialize()` via `TryCreateMaterial` / `TryLoadComputeShader` (or directly from the embedded `gmicshaders` AssetBundle via `ShaderManager.GetShader` and `ShaderManager.GetComputeShader`), and implement `Apply(RenderTexture source, RenderTexture destination)`. Override `SuppressFastNoise => true` on `FilterBase` if your effect needs Hollow Knight's `FastNoise` disabled while active (or toggle `CoreGMICMod.Settings.NoFastNoise` globally). Register your instance with `FilterManager.Register(filter)`; if `core.GMIC` has already finished `CoreGMICMod.Initialize()`, also call `filter.Initialize()`, `FilterManager.LoadFilterParameters(filter)`, and `ModMenu.RefreshFromManager()`.
+All built-in filters can also be inspected dynamically at runtime via `FilterManager.Filters` and `filter.Parameters` (`Key`, `Kind`, `MinValue`, `MaxValue`, `DefaultValue`, `Step`, `Choices`).
 
-Mods implementing custom shaders can also call core.G'MIC's GPU building blocks in `CoreGMIC.Core` directly—including `GpuBlur`, `GpuJfa`, `GpuNormalize`, `GpuChannelOps`, `GpuAnisoSmooth`, `GpuNorm`, `GpuGradientNorm`, `GpuNoise`, `GpuWarp`, `GpuStats`, `GpuWatershed`, `GpuShapeAverage`, `GpuQuadtree`, `GpuUtils`, and `PlasmaGenerator`, as well as `CoreGMIC.LUT.LutTextureGenerator` in `CoreGMIC.LUT`.
+| Filter ID | Display Name | Category | Parameter Keys |
+| --- | --- | --- | --- |
+| `test_sin_lut` | Trigonometry LUT | `Lut` | `trig_mode`, `sin_osc`, `tan_osc`, `sec_osc`, `force_white`, `intensity` |
+| `fx_pixelate` | Pixelate | `Standard` | `block_size` |
+| `fx_cubism` | Cubism | `Standard` | `iterations`, `density`, `thickness`, `angle`, `opacity`, `smoothness`, `animate`, `drift_radius`, `history_steps`, `persistence`, `step_rate` |
+| `fx_cutout` | Cutout | `Standard` | `num_levels`, `edge_simplicity`, `edge_fidelity`, `normalize` |
+| `fx_array_color` | Array [Random Colors] | `Standard` | `x_tiles`, `y_tiles`, `opacity`, `animate`, `update_rate`, `random_sizes` |
+| `fx_edges` | Edges | `Standard` | `smoothness`, `threshold`, `negative_colors` |
+| `fx_gradient_norm` | Gradient Norm | `Standard` | `smoothness`, `linearity`, `min_threshold`, `max_threshold`, `negative_colors` |
+| `fx_isophotes` | Isophotes | `Standard` | `levels`, `smoothness`, `filling` |
+| `fx_player_swirl` | Player Swirl | `Standard` | `mode`, `strength`, `exponent`, `center_mode`, `boundary` |
+| `fx_frame_cube` | Frame [Cube] | `Standard` | `depth`, `center_x`, `center_y`, `orient_left`, `orient_right`, `orient_up`, `orient_down` |
+| `iain_halftone_shapes` | Halftone Shapes | `Standard` | `scale`, `negative`, `shape`, `oversample`, `warp_it`, `rotate`, `twirl` |
+| `fx_imageobject3d` | 3D Image Object | `Standard` | `type`, `match_screen`, `width`, `height`, `size`, `x_angle`, `y_angle`, `z_angle`, `fov`, `x_light`, `y_light`, `z_light`, `spec_lightness`, `spec_shininess`, `rendering`, `antialiasing` |
+| `fx_fire_edges` | Edges on Fire | `Standard` | `edges`, `attenuation`, `smoothness`, `threshold`, `starting_frame`, `frame_skip`, `step_rate` |
+| `fx_gcd_crt` | CRT Sub-Pixels | `Standard` | `horiz_blur`, `vert_blur`, `screen_border`, `equalize` |
+| `fx_noise` | Noise [Additive] | `Standard` | `amplitude`, `noise_type`, `channels`, `value_action`, `animate` |
+| `fx_warp_by_intensity` | Warp by Intensity | `Standard` | `x_factor`, `y_factor`, `x_offset`, `y_offset`, `correlated`, `interpolation`, `boundary`, `channels` |
+| `samj_barbouillage_paint_daub` | Barbouillage Daub | `Heavy` | `iterations`, `amplitude`, `sharpness`, `anisotropy`, `sigma`, `dl`, `equalize`, `plasma`, `scale_plasma` |
+| `samj_chalkitup` | Chalk It Up | `Heavy` | `abstraction`, `details_scale`, `color`, `smoothness`, `sharpen_shades`, `action`, `size`, `invert_colors`, `shape`, `channel_morpho`, `x_variations`, `y_variations`, `channel_spread` |
+| `fx_ultrawarp4plus` | UltraWarp++++ | `Heavy` | 54 parameters (including `recompute`, `plasma_texture`, `segmentation`, `blur`, `quadtree`, `noise_type`, `warp_iterations`, `warp_intensity`, `overall_channels`, `global_hue_shift` — inspect `filter.Parameters`) |
+| `fx_pack_ellipses` | Pack Ellipses | `Heavy` | `min_radius`, `max_radius`, `radius_dilation`, `min_isotropy`, `max_isotropy`, `isotropy_levels`, `orientation`, `region_analysis`, `bg_r`, `bg_g`, `bg_b`, `bg_a`, `render_factor` |
+| `fx_lava` | Lava | `Heavy` | `recompute`, `perturbation`, `smoothness`, `scale`, `sharpness` |
+| `fx_stencil` | Stencil | `Heavy` | `radius`, `smoothness`, `iterations`, `aliasing`, `stencil_type`, `transparency` |
+| `fx_quadtree` | Quadtree Variations | `Experimental` | `mode`, `precision`, `homogeneity`, `outline`, `radius1`, `radius2`, `anisotropy`, `only_leaves` |
+| `fx_vector_painting` | Vector Painting | `Experimental` | `details`, `color_threshold`, `min_alpha` |
+| `fx_8bits` | Oldschool 8bits | `Experimental` | `scale`, `dithering`, `levels` |
 
-### Entity Exclusions & Menu Extensions (`EntityExclusionManager`, `ModMenu`)
+### Custom Filters, Shaders & GPU Primitives
 
-Other mods can toggle built-in exclusions via `EntityExclusionManager.DisablePlayer`, `EntityExclusionManager.DisableTiktik`, or `EntityExclusionManager.SetEnabled(ruleId, enabled)` (using `EntityExclusionManager.PlayerRuleId` or `EntityExclusionManager.TiktikRuleId`), and register dynamic `ExclusionRule` instances via `EntityExclusionManager.RegisterRule` and `UnregisterRule` (calling `rule.AddRenderer` or `rule.AddRenderersInChildren` inside the rule's refresh callback, or triggering `EntityExclusionManager.RefreshAll()`). To add custom utility buttons to the bottom-right corner of the `core.G'MIC` settings screen, call `ModMenu.RegisterCornerButton(id, labelFunc, onSubmit, isVisible)` and remove them later with `ModMenu.UnregisterCornerButton(id)`.
+To register a custom filter, subclass `FilterBase` (or implement `IFilter`), declare parameters in the constructor via `AddParameter(...)`, load shaders inside `Initialize()` with `TryCreateMaterial` / `TryLoadComputeShader`, and implement `Apply(RenderTexture source, RenderTexture destination)`. Override `SuppressFastNoise => true` if the effect should disable Hollow Knight's `FastNoise` while active. Because `CoreGMICMod.Initialize()` invokes `FilterManager.InitializeAll()` once at startup, mods registering a filter afterwards should call `FilterManager.Register(filter)`, `filter.Initialize()`, `FilterManager.LoadFilterParameters(filter)`, and `ModMenu.RefreshFromManager()`.
+
+| Class / Utility | Namespace | Purpose |
+| --- | --- | --- |
+| `ShaderManager` | `CoreGMIC.Core` | `GetShader(name)` (`"CoreGMIC/..."`) and `GetComputeShader(name)` (`"GmicStats"`, `"GmicShapeAverage"`, `"GmicCutout"`, `"GmicCubismStep"`, `"GmicPackEllipses"`) from the embedded `gmicshaders` bundle. |
+| `GpuBlur` | `CoreGMIC.Core` | Separable Gaussian blur (`Blur`, `BlurSeparable`, `BlurInPlace`) with pyramid downsampling for large sigmas. |
+| `GpuJfa` | `CoreGMIC.Core` | Euclidean Jump Flooding (`Run`, `ResolveDistance`). |
+| `GpuNormalize` | `CoreGMIC.Core` | GPU min/max range normalization (`Normalize`) and `[0, 1]` clamping (`Cut01`). |
+| `GpuChannelOps` | `CoreGMIC.Core` | Color-space encoding and per-channel pipeline wrapper (`ApplyInChannelSpace`, `Encode`, `DecodeAndMerge`, `ChannelChoices`). |
+| `GpuAnisoSmooth` | `CoreGMIC.Core` | Structure tensor computation (`ComputeStructureTensor`) and curved-streamline LIC anisotropic smoothing (`Smooth`, `SmoothPasses`). |
+| `GpuNorm` / `GpuGradientNorm` | `CoreGMIC.Core` | Per-pixel RGB Euclidean norm and centered gradient norm. |
+| `GpuNoise` / `GpuWarp` | `CoreGMIC.Core` | Procedural noise (`Gaussian`, `Uniform`, `Salt and Pepper`, `Poisson`) and intensity-driven displacement warping. |
+| `GpuStats` | `CoreGMIC.Core` | Compute-shader min/max reduction, per-channel min/max, 256-bin histogram CDF, and Otsu thresholding with optional temporal smoothing. |
+| `GpuWatershed` / `GpuShapeAverage` / `GpuQuadtree` | `CoreGMIC.Core` | JFA geodesic watershed segmentation, 4-connected region averaging, and adaptive quadtree decomposition. |
+| `GpuUtils` / `PlasmaGenerator` / `LutTextureGenerator` | `CoreGMIC.Core`, `CoreGMIC.LUT` | Temporary `RenderTexture` / `ComputeBuffer` helpers, Diamond-Square plasma generation, and 3D LUT strip generation. |
+
+### Entity Exclusions & Menu Extensions
+
+| Member | Parameters / Type | Purpose |
+| --- | --- | --- |
+| `EntityExclusionManager.DisablePlayer` | `bool` | Gets or sets the built-in `"player"` exclusion rule. |
+| `EntityExclusionManager.DisableTiktik` | `bool` | Gets or sets the built-in `"tiktik"` exclusion rule. |
+| `EntityExclusionManager.SetEnabled` / `IsEnabled` | `(string ruleId, bool enabled)` / `(string ruleId)` | Enables or queries any built-in, JSON, or custom exclusion rule and updates `CoreGMICMod.Settings`. |
+| `EntityExclusionManager.RegisterRule` / `UnregisterRule` | `(ExclusionRule rule)` / `(string ruleId)` | Registers or removes a custom `ExclusionRule` whose refresh callback adds renderers via `AddRenderer` or `AddRenderersInChildren`. |
+| `EntityExclusionManager.RefreshAll` | `void ()` | Re-runs renderer collection across all registered exclusion rules. |
+| `EntityExclusionManager.ReloadJsonRules` | `(bool applyJsonEnabledState)` | Reloads rules from `exclusions.json`. |
+| `ModMenu.RegisterCornerButton` | `(string id, Func<string> label, Action onSubmit, Func<bool> isVisible = null)` | Adds or updates a custom button in the bottom-right panel of the `core.G'MIC` menu. |
+| `ModMenu.UnregisterCornerButton` | `(string id)` | Removes a custom corner button by ID. |
